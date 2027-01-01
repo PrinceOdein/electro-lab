@@ -1,10 +1,5 @@
 const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
 
-// openai/gpt-oss-20b: fast + inexpensive on Groq, enough reasoning quality
-// for explaining first-year circuit concepts. Override via env if you want
-// to try openai/gpt-oss-120b for better answers at higher latency/cost.
-const MODEL = process.env.GROQ_MODEL ?? "openai/gpt-oss-20b";
-
 export interface GroqMessage {
   role: "system" | "user" | "assistant";
   content: string;
@@ -23,6 +18,11 @@ export async function askGroq(messages: GroqMessage[]): Promise<string> {
     throw new GroqConfigError("GROQ_API_KEY is not set. Add it to .env (see .env.example).");
   }
 
+  const model = process.env.GROQ_MODEL?.trim();
+  if (!model) {
+    throw new GroqConfigError("GROQ_MODEL is not set. Configure it in the server runtime environment.");
+  }
+
   const res = await fetch(GROQ_ENDPOINT, {
     method: "POST",
     headers: {
@@ -30,7 +30,7 @@ export async function askGroq(messages: GroqMessage[]): Promise<string> {
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: MODEL,
+      model,
       messages,
       temperature: 0.4,
       max_completion_tokens: 500,
